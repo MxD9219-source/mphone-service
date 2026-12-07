@@ -7,7 +7,7 @@ import batteryAfter from "@/assets/gallery/battery_after.webp.asset.json";
 
 export type Repair = { id: string; name: string; visible: boolean };
 export type Model = { id: string; name: string; visible: boolean; prices: Record<string, number | null> };
-export type GalleryItem = { id: string; title: string; category: string; before: string; after: string };
+export type GalleryItem = { id: string; title: string; category: string; before: string; after: string; beforeUrl?: string; afterUrl?: string };
 export type Review = { id: string; name: string; rating: number; text: string; model: string };
 export type Faq = { id: string; q: string; a: string };
 export type Benefit = { id: string; title: string; text: string; value: number; suffix: string };
