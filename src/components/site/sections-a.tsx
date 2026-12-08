@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type PointerEvent as RPE } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as RPE } from "react";
 import { Link } from "@tanstack/react-router";
 import { Battery, Camera, Check, ChevronLeft, ChevronRight, Cpu, Menu, Smartphone, Sparkles, X, Layers, Wrench, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -97,6 +97,39 @@ export function Services() {
   );
 }
 
+function ModelSelect({ models, value, onChange, onNext }: { models: string[]; value: string; onChange: (v: string) => void; onNext: () => void }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (value) return;
+    const saved = localStorage.getItem("mphone_model");
+    if (saved && models.includes(saved)) onChange(saved);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const pick = (m: string) => { onChange(m); localStorage.setItem("mphone_model", m); setOpen(false); };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm font-medium">iPhone-Modell auswählen</p>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center justify-between rounded-[30px] border border-white/10 bg-white/5 px-5 py-4 text-left backdrop-blur-xl">
+        <span className={value ? "font-medium" : "text-muted-foreground"}>{value || "Modell wählen"}</span>
+        <ChevronRight className={cn("h-5 w-5 text-muted-foreground transition-transform", open && "rotate-90")} />
+      </button>
+      {open && (
+        <div role="listbox" aria-label="iPhone-Modell auswählen" className="ios-list animate-in fade-in zoom-in-95 overflow-hidden rounded-[30px] border border-white/10 bg-[rgba(30,30,36,0.72)] shadow-2xl backdrop-blur-2xl duration-200">
+          <p className="border-b border-white/10 px-5 py-3 text-center text-[13px] font-semibold text-white/60">iPhone-Modell auswählen</p>
+          <div className="max-h-[22rem] overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.25)_transparent] [-webkit-overflow-scrolling:touch]">
+            {models.map((m) => (
+              <button key={m} role="option" aria-selected={value === m} type="button" onClick={() => pick(m)} className="flex w-full items-center gap-3 border-b border-white/[0.08] py-3.5 pl-4 pr-5 text-left text-[17px] text-white last:border-0 active:bg-white/10">
+                <span className="w-5 shrink-0">{value === m && <Check className="h-5 w-5 text-white" strokeWidth={2.5} />}</span>
+                {m}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <button type="button" disabled={!value} onClick={onNext} className="btn-brand w-full rounded-full px-6 py-3.5 font-semibold disabled:opacity-50">Weiter</button>
+    </div>
+  );
+}
+
 const REPAIR_TYPES = [
   { id: "Display", icon: Smartphone }, { id: "Akku", icon: Battery }, { id: "Rückseite", icon: Layers }, { id: "Einzelteil", icon: Camera }, { id: "Sonstiges", icon: Wrench },
 ];
@@ -128,13 +161,7 @@ export function Configurator({ c }: { c: ResolvedContent }) {
           </div>
           <div key={current} className="animate-in fade-in slide-in-from-right-4 duration-500">
             {current === "Modell" && (
-              <div className="grid max-h-80 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
-                {[...models].reverse().map((m) => (
-                  <button key={m.id} onClick={() => { setModel(m.name); next(); }} className={cn("rounded-xl border border-border px-3 py-3 text-sm transition-all hover:border-primary hover:bg-accent", model === m.name && "border-primary bg-accent shadow-glow")}>
-                    {m.name}
-                  </button>
-                ))}
-              </div>
+              <ModelSelect models={[...models].reverse().map((m) => m.name)} value={model} onChange={setModel} onNext={next} />
             )}
             {current === "Reparatur" && (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
