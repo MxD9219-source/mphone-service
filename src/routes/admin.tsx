@@ -1,20 +1,23 @@
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Delete, Lock } from "lucide-react";
-import { adminLogin, adminLogout, adminStatus } from "@/lib/site.functions";
+import {
+  adminLogin,
+  adminLogout,
+  adminStatus,
+  getSiteContent,
+  saveSiteContent,
+} from "@/lib/site.functions";
+import type { SiteContent } from "@/lib/site-types";
 import { AnimatedBackground, MARK_URL } from "@/components/site/shared";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
       { title: "Admin – MPHONE Service" },
-      { name: "description", content: "Admin-Bereich von MPHONE Service." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "Admin – MPHONE Service" },
-      { property: "og:description", content: "Admin-Bereich" },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Admin,
@@ -24,46 +27,176 @@ function Admin() {
   const status = useServerFn(adminStatus);
   const login = useServerFn(adminLogin);
   const logout = useServerFn(adminLogout);
+  const load = useServerFn(getSiteContent);
+  const save = useServerFn(saveSiteContent);
+
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
   const [pin, setPin] = useState("");
-  const [msg, setMsg] = useState("");
-  useEffect(() => { status().then((r) => setLoggedIn(r.loggedIn)); }, [status]);
+  const [content, setContent] = useState<SiteContent | null>(null);
+  const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  const submit = async () => {
-    const r = await login({ data: { pin } });
-    setPin("");
-    if (r.ok) { setLoggedIn(true); setMsg(""); return; }
-    if (r.lockedUntil) setMsg(`Zu viele Fehlversuche. Gesperrt bis ${new Date(r.lockedUntil).toLocaleTimeString("de-DE")}.`);
-    else setMsg(`${r.error}${"remaining" in r && r.remaining ? ` – noch ${r.remaining} Versuche` : ""}`);
+  useEffect(() => {
+    status().then((r) => setLoggedIn(r.loggedIn));
+  }, []);
+
+  useEffect(() => {
+    if (loggedIn) {
+      load().then(setContent).catch(() => setMessage("Inhalte konnten nicht geladen werden."));
+    }
+  }, [loggedIn]);
+
+  const updateContact = (key: keyof SiteContent["contact"], value: string) => {
+    setContent((old) => old ? {
+      ...old,
+      contact: { ...old.contact, [key]: value },
+    } : old);
   };
 
+  const updateText = (key: keyof SiteContent["texts"], value: string) => {
+    setContent((old) => old ? {
+      ...old,
+      texts: { ...old.texts, [key]: value },
+    } : old);
+  };
+
+  const submitLogin = async () => {
+    const result = await login({ data: { pin } });
+    setPin("");
+    if (result.ok) {
+      setLoggedIn(true);
+      setMessage("");
+    } else {
+      setMessage(result.error);
+    }
+  };
+
+  const saveChanges = async () => {
+    if (!content) return;
+    setSaving(true);
+    setMessage("");
+    try {
+      const result = await save({ data: { content } });
+      setContent(result);
+      setMessage("Änderungen erfolgreich gespeichert!");
+    } catch {
+      setMessage("Speichern fehlgeschlagen. Bitte erneut anmelden.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const field = (
+    label: string,
+    value: string,
+    onChange: (value: string) => void,
+    multiline = false,
+  ) => (
+    <label className="block space-y-2">
+      <span className="text-sm font-semibold">{label}</span>
+      {multiline ? (
+        <textarea
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          rows={4}
+          className="w-full rounded-xl border border-white/15 bg-black/20 p-3 text-sm"
+        />
+      ) : (
+        <input
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-full rounded-xl border border-white/15 bg-black/20 p-3 text-sm"
+        />
+      )}
+    </label>
+  );
+
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
+    <div className="min-h-screen px-4 py-10">
       <AnimatedBackground />
-      <div className="glass w-full max-w-sm p-8 text-center shadow-glow">
-        <img src={MARK_URL} alt="" className="mx-auto h-16 w-16" />
-        {loggedIn === null ? <p className="mt-6 text-muted-foreground">Lädt …</p> : loggedIn ? (
-          <div className="mt-6 space-y-4">
-            <h1 className="text-lg font-bold uppercase tracking-widest text-gradient">Admin</h1>
-            <p className="text-sm text-muted-foreground">Du bist angemeldet. Die Bearbeitungsbereiche folgen.</p>
-            <button onClick={async () => { await logout(); setLoggedIn(false); }} className="btn-brand w-full rounded-full py-3 font-semibold">Abmelden</button>
+      <div className="relative mx-auto w-full max-w-3xl">
+        <div className="glass rounded-2xl p-6 shadow-glow sm:p-8">
+          <div className="text-center">
+            <img src={MARK_URL} alt="" className="mx-auto h-16 w-16" />
+            <h1 className="mt-4 text-2xl font-bold uppercase tracking-widest text-gradient">
+              MPHONE Admin
+            </h1>
           </div>
-        ) : (
-          <div className="mt-6">
-            <h1 className="flex items-center justify-center gap-2 text-sm font-bold uppercase tracking-widest"><Lock className="h-4 w-4" />PIN eingeben</h1>
-            <div className="my-6 flex justify-center gap-3">
-              {Array.from({ length: 6 }, (_, i) => <span key={i} className={`h-3 w-3 rounded-full ${i < pin.length ? "bg-gradient-brand shadow-glow" : "bg-muted"}`} />)}
+
+          {loggedIn === null ? (
+            <p className="mt-8 text-center">Lädt …</p>
+          ) : !loggedIn ? (
+            <div className="mx-auto mt-8 max-w-sm">
+              <h2 className="mb-5 flex items-center justify-center gap-2 font-bold">
+                <Lock className="h-4 w-4" /> Admin-PIN eingeben
+              </h2>
+              <div className="grid grid-cols-3 gap-3">
+                {["1","2","3","4","5","6","7","8","9"].map((n) => (
+                  <button key={n} onClick={() => pin.length < 6 && setPin(pin + n)}
+                    className="glass h-14 rounded-xl text-xl font-bold">{n}</button>
+                ))}
+                <button onClick={() => setPin(pin.slice(0, -1))}
+                  className="glass flex h-14 items-center justify-center rounded-xl">
+                  <Delete />
+                </button>
+                <button onClick={() => pin.length < 6 && setPin(pin + "0")}
+                  className="glass h-14 rounded-xl text-xl font-bold">0</button>
+                <button onClick={submitLogin} disabled={pin.length < 4}
+                  className="btn-brand h-14 rounded-xl font-bold disabled:opacity-40">OK</button>
+              </div>
             </div>
-            <div className="grid grid-cols-3 gap-3">
-              {["1","2","3","4","5","6","7","8","9"].map((d) => <button key={d} onClick={() => pin.length < 6 && setPin(pin + d)} className="glass card-lift h-14 text-xl font-semibold">{d}</button>)}
-              <button onClick={() => setPin(pin.slice(0, -1))} aria-label="Löschen" className="glass flex h-14 items-center justify-center"><Delete className="h-5 w-5" /></button>
-              <button onClick={() => pin.length < 6 && setPin(pin + "0")} className="glass card-lift h-14 text-xl font-semibold">0</button>
-              <button onClick={submit} disabled={pin.length < 4} className="btn-brand h-14 rounded-xl font-semibold disabled:opacity-40">OK</button>
+          ) : !content ? (
+            <p className="mt-8 text-center">Inhalte werden geladen …</p>
+          ) : (
+            <div className="mt-8 space-y-8">
+              <section className="space-y-4">
+                <h2 className="border-b border-white/15 pb-2 text-lg font-bold">Kontaktdaten</h2>
+                {field("Telefon", content.contact.phone, (v) => updateContact("phone", v))}
+                {field("WhatsApp-Nummer (mit Ländervorwahl)", content.contact.whatsapp, (v) => updateContact("whatsapp", v))}
+                {field("Adresse", content.contact.address, (v) => updateContact("address", v))}
+                {field("Google-Maps-Suchadresse", content.contact.mapQuery, (v) => updateContact("mapQuery", v))}
+                {field("Öffnungszeiten", content.contact.hours, (v) => updateContact("hours", v), true)}
+              </section>
+
+              <section className="space-y-4">
+                <h2 className="border-b border-white/15 pb-2 text-lg font-bold">Startseite bearbeiten</h2>
+                {field("Slogan", content.texts.slogan, (v) => updateText("slogan", v), true)}
+                {field("Haupttext", content.texts.heroText, (v) => updateText("heroText", v), true)}
+                {field("Über uns", content.texts.aboutShort, (v) => updateText("aboutShort", v), true)}
+              </section>
+
+              <section className="space-y-4">
+                <h2 className="border-b border-white/15 pb-2 text-lg font-bold">Aktionsbanner</h2>
+                <label className="flex items-center gap-3">
+                  <input type="checkbox" checked={content.banner.enabled}
+                    onChange={(e) => setContent({ ...content, banner: { ...content.banner, enabled: e.target.checked } })} />
+                  Banner anzeigen
+                </label>
+                {field("Banner-Text", content.banner.text, (v) => setContent({
+                  ...content, banner: { ...content.banner, text: v },
+                }), true)}
+              </section>
+
+              <button onClick={saveChanges} disabled={saving}
+                className="btn-brand w-full rounded-full py-4 font-bold disabled:opacity-50">
+                {saving ? "Wird gespeichert …" : "Änderungen speichern"}
+              </button>
+
+              <button onClick={async () => {
+                await logout();
+                setLoggedIn(false);
+                setContent(null);
+              }} className="w-full rounded-full border border-white/20 py-3 font-semibold">
+                Abmelden
+              </button>
             </div>
-            {msg && <p className="mt-4 text-sm text-destructive">{msg}</p>}
-          </div>
-        )}
-        <Link to="/" className="mt-6 block text-xs text-muted-foreground hover:text-foreground">← Zur Startseite</Link>
+          )}
+
+          {message && <p className="mt-5 text-center text-sm">{message}</p>}
+          <Link to="/" className="mt-8 block text-center text-sm text-muted-foreground">
+            ← Zur Startseite
+          </Link>
+        </div>
       </div>
     </div>
   );
