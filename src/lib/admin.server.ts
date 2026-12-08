@@ -27,11 +27,36 @@ export async function verifyPin(pin: string, stored: string) {
 const sha = async (s: string) => hex(await crypto.subtle.digest("SHA-256", enc.encode(s)));
 
 export async function createSession() {
-  const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer as ArrayBuffer);
+  const token = hex(
+    crypto.getRandomValues(new Uint8Array(32)).buffer as ArrayBuffer
+  );
+
   const expires = new Date(Date.now() + SESSION_MINUTES * 60_000);
-  await supabaseAdmin.from("admin_sessions").delete().lt("expires_at", new Date().toISOString());
-  await supabaseAdmin.from("admin_sessions").insert({ token_hash: await sha(token), expires_at: expires.toISOString() });
-  setCookie(COOKIE, token, { httpOnly: true, secure: true, sameSite: "strict", path: "/", maxAge: SESSION_MINUTES * 60 });
+
+  await supabaseAdmin
+    .from("admin_sessions")
+    .delete()
+    .lt("expires_at", new Date().toISOString());
+
+  const { error } = await supabaseAdmin
+    .from("admin_sessions")
+    .insert({
+      token_hash: await sha(token),
+      expires_at: expires.toISOString(),
+    });
+
+  if (error) {
+    console.error("Admin-Sitzung konnte nicht gespeichert werden:", error);
+    throw new Error(`Sitzung konnte nicht gespeichert werden: ${error.message}`);
+  }
+
+  setCookie(COOKIE, token, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "strict",
+    path: "/",
+    maxAge: SESSION_MINUTES * 60,
+  });
 }
 
 /** Returns true and extends the session when the request carries a valid admin cookie. */
