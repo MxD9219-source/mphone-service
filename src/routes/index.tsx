@@ -3,7 +3,7 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { getSiteContent } from "@/lib/site.functions";
 import { AnimatedBackground, IntroLoader } from "@/components/site/shared";
 import { Configurator, Gallery, Header, Hero, Services } from "@/components/site/sections-a";
-import { Contact, CookieBanner, Faq, FloatingWhatsApp, Footer, Prices, Reviews, Tracker, Why } from "@/components/site/sections-b";
+import { Contact, CookieBanner, Faq, FloatingWhatsApp, Footer, Reviews, Tracker, Why } from "@/components/site/sections-b";
 
 export const siteQuery = queryOptions({ queryKey: ["site"], queryFn: () => getSiteContent() });
 
@@ -36,7 +36,6 @@ function Index() {
         <Gallery c={c} />
         <Why c={c} />
         <Tracker />
-        <Prices c={c} />
         <Reviews c={c} />
         <Faq c={c} />
         <Contact c={c} />

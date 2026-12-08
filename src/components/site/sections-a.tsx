@@ -7,7 +7,7 @@ import type { ResolvedContent } from "@/lib/site.functions";
 import { LogoAnimated, MARK_URL, Reveal, SectionTitle, WhatsAppIcon } from "./shared";
 
 const NAV = [
-  ["Leistungen", "#leistungen"], ["Preisanfrage", "#anfrage"], ["Galerie", "#galerie"], ["Preise", "#preise"], ["FAQ", "#faq"], ["Kontakt", "#kontakt"],
+  ["Leistungen", "#leistungen"], ["Preisanfrage", "#anfrage"], ["Galerie", "#galerie"], ["FAQ", "#faq"], ["Kontakt", "#kontakt"],
 ] as const;
 
 export function Header({ c }: { c: ResolvedContent }) {

@@ -90,44 +90,6 @@ export function Tracker() {
   );
 }
 
-const fmt = (n: number | null | undefined) => (n == null ? "–" : `ab ${n} €`);
-
-export function Prices({ c }: { c: ResolvedContent }) {
-  const repairs = c.repairs.filter((r) => r.visible);
-  const models = c.models.filter((m) => m.visible).slice().reverse();
-  const [q, setQ] = useState("");
-  const shown = models.filter((m) => m.name.toLowerCase().includes(q.toLowerCase()));
-  return (
-    <section id="preise" className="px-4 py-20">
-      <SectionTitle eyebrow="Preisübersicht" title="Faire" highlight="ab-Preise" sub="Endpreis nach kostenlosem Kostenvoranschlag – ehrlich und transparent." />
-      <Reveal className="mx-auto max-w-6xl">
-        <div className="mb-4 flex flex-col items-center justify-between gap-3 sm:flex-row">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Modell suchen, z. B. 14 Pro" aria-label="Modell suchen" className="w-full rounded-full border border-input bg-background/50 px-5 py-2.5 text-sm outline-hidden focus:border-primary sm:w-72" />
-          <p className="inline-flex items-center gap-2 rounded-full bg-gradient-brand px-4 py-2 text-xs font-semibold shadow-glow"><Sparkles className="h-4 w-4" />Kostenloser Kostenvoranschlag und Handy-Reinigung</p>
-        </div>
-        <div className="glass max-h-[560px] overflow-auto">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead className="sticky top-0 bg-background/90 backdrop-blur">
-              <tr>
-                <th className="p-4 text-left font-display text-xs uppercase tracking-widest">Modell</th>
-                {repairs.map((r) => <th key={r.id} className="p-4 text-right font-display text-xs uppercase tracking-widest text-gradient">{r.name}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((m) => (
-                <tr key={m.id} className="border-t border-border transition-colors hover:bg-accent/50">
-                  <td className="p-4 font-medium">{m.name}</td>
-                  {repairs.map((r) => <td key={r.id} className="p-4 text-right text-muted-foreground">{fmt(m.prices[r.id])}</td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Reveal>
-    </section>
-  );
-}
-
 export function Reviews({ c }: { c: ResolvedContent }) {
   const list = c.reviews;
   const [i, setI] = useState(0);
