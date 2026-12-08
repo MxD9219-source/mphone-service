@@ -93,11 +93,43 @@ export const DEFAULT_CONTENT: SiteContent = {
   ],
 };
 
+
 export function mergeContent(raw: unknown): SiteContent {
-  const r = (raw && typeof raw === "object" ? raw : {}) as Partial<SiteContent>;
+  const r = (raw && typeof raw === "object" ? raw : {}) as Partial<SiteContent> & {
+    phone?: string;
+    address?: string;
+    opening_hours?: Record<string, string>;
+  };
+
+  const legacyAddress = r.address || DEFAULT_CONTENT.contact.address;
+  const legacyPhone = r.phone || DEFAULT_CONTENT.contact.phone;
+
+  const dayNames: Record<string, string> = {
+    monday: "Montag",
+    tuesday: "Dienstag",
+    wednesday: "Mittwoch",
+    thursday: "Donnerstag",
+    friday: "Freitag",
+    saturday: "Samstag",
+    sunday: "Sonntag",
+  };
+
+  const legacyHours = r.opening_hours
+    ? Object.entries(r.opening_hours)
+        .map(([day, hours]) => `${dayNames[day] || day}: ${hours}`)
+        .join("\n")
+    : DEFAULT_CONTENT.contact.hours;
+
   return {
     texts: { ...DEFAULT_CONTENT.texts, ...r.texts },
-    contact: { ...DEFAULT_CONTENT.contact, ...r.contact },
+    contact: {
+      ...DEFAULT_CONTENT.contact,
+      ...r.contact,
+      phone: r.contact?.phone || legacyPhone,
+      address: r.contact?.address || legacyAddress,
+      mapQuery: r.contact?.mapQuery || legacyAddress,
+      hours: r.contact?.hours || legacyHours,
+    },
     banner: { ...DEFAULT_CONTENT.banner, ...r.banner },
     benefits: r.benefits ?? DEFAULT_CONTENT.benefits,
     faq: r.faq ?? DEFAULT_CONTENT.faq,
@@ -107,6 +139,7 @@ export function mergeContent(raw: unknown): SiteContent {
     gallery: r.gallery ?? DEFAULT_CONTENT.gallery,
   };
 }
+
 
 export function waLink(number: string, text?: string) {
   const n = number.replace(/[^\d]/g, "");
