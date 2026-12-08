@@ -41,7 +41,7 @@ function Admin() {
     <div className="flex min-h-screen items-center justify-center px-4">
       <AnimatedBackground />
       <div className="glass w-full max-w-sm p-8 text-center shadow-glow">
-        <img src={MARK_URL} alt="" className="mx-auto h-16 w-16" style={{ mixBlendMode: "screen" }} />
+        <img src={MARK_URL} alt="" className="mx-auto h-16 w-16" />
         {loggedIn === null ? <p className="mt-6 text-muted-foreground">Lädt …</p> : loggedIn ? (
           <div className="mt-6 space-y-4">
             <h1 className="text-lg font-bold uppercase tracking-widest text-gradient">Admin</h1>

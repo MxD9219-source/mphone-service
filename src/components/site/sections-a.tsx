@@ -12,20 +12,29 @@ const NAV = [
 
 export function Header({ c }: { c: ResolvedContent }) {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 12);
+    on(); window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/60 backdrop-blur-xl">
+    <header className={cn("sticky top-0 z-40 transition-all duration-500", scrolled ? "border-b border-border bg-background/75 shadow-glow backdrop-blur-2xl" : "bg-transparent")}>
       {c.banner.enabled && c.banner.text && (
         <div className="bg-gradient-brand px-4 py-2 text-center text-xs font-semibold tracking-wide sm:text-sm">
           <Sparkles className="mr-1 inline h-4 w-4" />{c.banner.text}
         </div>
       )}
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-        <a href="#top" className="flex items-center gap-2">
-          <img src={MARK_URL} alt="" width={40} height={40} className="h-10 w-10" style={{ mixBlendMode: "screen" }} />
-          <span className="font-display text-sm font-bold tracking-[0.2em]">MPHONE <span className="text-gradient">SERVICE</span></span>
+        <a href="#top" className="group flex items-center gap-2.5">
+          <img src={MARK_URL} alt="" width={40} height={40} className="logo-glow h-10 w-10 transition-transform duration-500 group-hover:scale-110" />
+          <span className="flex flex-col leading-none">
+            <span className="font-display text-sm font-bold tracking-[0.18em]"><span className="text-gradient-flow">M</span>PHONE</span>
+            <span className="text-gradient-flow mt-1 font-display text-[9px] font-semibold tracking-service">SERVICE</span>
+          </span>
         </a>
         <nav className="hidden gap-6 md:flex">
-          {NAV.map(([l, h]) => <a key={h} href={h} className="text-sm text-muted-foreground transition-colors hover:text-foreground">{l}</a>)}
+          {NAV.map(([l, h]) => <a key={h} href={h} className="group relative text-sm text-muted-foreground transition-colors hover:text-foreground">{l}<span className="absolute -bottom-1.5 left-0 h-px w-full origin-left scale-x-0 bg-gradient-brand transition-transform duration-300 group-hover:scale-x-100" /></a>)}
         </nav>
         <button className="md:hidden" aria-label="Menü" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
       </div>
@@ -43,12 +52,12 @@ export function Hero({ c }: { c: ResolvedContent }) {
     <section id="top" className="relative px-4 pb-20 pt-12 sm:pt-20">
       <div className="mx-auto max-w-4xl text-center">
         <div className="relative mx-auto w-full max-w-xl">
-          <div className="absolute inset-x-10 inset-y-6 -z-10 rounded-full blur-3xl shadow-glow-strong" />
+          <div className="animate-glow-pulse absolute inset-x-10 inset-y-6 -z-10 rounded-full blur-3xl shadow-glow-strong" />
           <LogoAnimated priority className="animate-intro" />
         </div>
         <h1 className="mx-auto mt-6 max-w-3xl text-2xl font-bold uppercase leading-tight tracking-wide sm:text-4xl">
           {c.texts.slogan.split(". ").map((part, i, arr) => (
-            <span key={i} className={i === arr.length - 1 ? "text-gradient" : ""}>{part}{i < arr.length - 1 ? ". " : ""}</span>
+            <span key={i} className={i === arr.length - 1 ? "text-gradient-flow" : ""}>{part}{i < arr.length - 1 ? ". " : ""}</span>
           ))}
         </h1>
         <p className="mx-auto mt-5 max-w-2xl text-muted-foreground sm:text-lg">{c.texts.heroText}</p>

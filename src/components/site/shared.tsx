@@ -81,7 +81,7 @@ export function SectionTitle({ eyebrow, title, highlight, sub }: { eyebrow: stri
 export function LogoAnimated({ className, priority }: { className?: string; priority?: boolean }) {
   return (
     <div className={cn("relative", className)}>
-      <img src={LOGO_URL} alt="MPHONE Service Logo" width={1330} height={650} fetchPriority={priority ? "high" : "auto"} className="relative w-full" style={{ mixBlendMode: "screen" }} />
+      <img src={LOGO_URL} alt="MPHONE Service Logo" width={1330} height={650} fetchPriority={priority ? "high" : "auto"} className="logo-glow relative w-full" />
       <div className="logo-shine absolute inset-0" style={{ maskImage: `url(${LOGO_URL})`, maskSize: "100% 100%" }} />
     </div>
   );

@@ -176,7 +176,7 @@ export function Footer({ c }: { c: ResolvedContent }) {
   return (
     <footer className="border-t border-border px-4 pb-8 pt-14">
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-6 text-center">
-        <img src={MARK_URL} alt="MPHONE Service" width={64} height={64} loading="lazy" className="h-16 w-16" style={{ mixBlendMode: "screen" }} />
+        <img src={MARK_URL} alt="MPHONE Service" width={64} height={64} loading="lazy" className="h-16 w-16" />
         <p className="font-display text-sm font-bold tracking-service">MPHONE <span className="text-gradient">SERVICE</span></p>
         <p className="max-w-md text-sm text-muted-foreground">{c.texts.aboutShort}</p>
         <div className="tapered-line w-64" />
