@@ -79,8 +79,13 @@ function Admin() {
       const result = await save({ data: { content } });
       setContent(result);
       setMessage("Änderungen erfolgreich gespeichert!");
-    } catch {
-      setMessage("Speichern fehlgeschlagen. Bitte erneut anmelden.");
+    } catch (error) {
+      console.error("Admin-Speicherfehler:", error);
+      setMessage(
+        error instanceof Error
+          ? `Fehler: ${error.message}`
+          : "Speichern fehlgeschlagen. Bitte Screenshot senden."
+      );
     } finally {
       setSaving(false);
     }
