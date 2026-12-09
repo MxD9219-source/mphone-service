@@ -85,7 +85,7 @@ export async function destroySession() {
 export async function resolveImages<T extends { gallery: { before: string; after: string }[] }>(c: T): Promise<T> {
   const paths = c.gallery.flatMap((g) => [g.before, g.after]).filter((p) => p.startsWith("storage:")).map((p) => p.slice(8));
   if (!paths.length) return c;
-  const { data } = await supabaseAdmin.storage.from("gallery").createSignedUrls(paths, 60 * 60 * 24 * 7);
+  const { data } = await supabaseAdmin.storage.from("gallery").createSignedUrls(paths, 60 * 60);
   const map = new Map((data ?? []).map((d) => [d.path ?? "", d.signedUrl]));
   const fix = (p: string) => (p.startsWith("storage:") ? map.get(p.slice(8)) ?? "" : p);
   return { ...c, gallery: c.gallery.map((g) => ({ ...g, beforeUrl: fix(g.before), afterUrl: fix(g.after) })) };

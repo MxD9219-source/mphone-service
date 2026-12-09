@@ -54,6 +54,11 @@ export const saveSiteContent = createServerFn({ method: "POST" })
     content.gallery = content.gallery.map(({ id, title, category, before, after }) => ({ id, title, category, before, after }));
     const { error } = await supabaseAdmin.from("site_content").upsert({ key: "site", value: content as never, updated_at: new Date().toISOString() });
     if (error) throw new Error("Speichern fehlgeschlagen");
+    // Delete stored images no longer used, so their old links stop working.
+    const used = new Set(content.gallery.flatMap((g) => [g.before, g.after]).filter((p) => p.startsWith("storage:")).map((p) => p.slice(8)));
+    const { data: files } = await supabaseAdmin.storage.from("gallery").list("", { limit: 1000 });
+    const unused = (files ?? []).map((f) => f.name).filter((n) => n && !used.has(n));
+    if (unused.length) await supabaseAdmin.storage.from("gallery").remove(unused);
     return loadContent();
   });
 
@@ -86,6 +91,6 @@ export const uploadGalleryImage = createServerFn({ method: "POST" })
     const path = `${crypto.randomUUID()}.${ext}`;
     const { error } = await supabaseAdmin.storage.from("gallery").upload(path, await f.arrayBuffer(), { contentType: f.type });
     if (error) throw new Error("Upload fehlgeschlagen");
-    const { data: s } = await supabaseAdmin.storage.from("gallery").createSignedUrl(path, 60 * 60 * 24 * 7);
+    const { data: s } = await supabaseAdmin.storage.from("gallery").createSignedUrl(path, 60 * 60);
     return { ref: `storage:${path}`, url: s?.signedUrl ?? "" };
   });
